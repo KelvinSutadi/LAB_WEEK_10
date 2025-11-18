@@ -3,12 +3,15 @@ package com.example.lab_week_10
 import android.os.Bundle
 import android.widget.Button
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.ViewModelProvider
 import androidx.room.Room
 import com.example.lab_week_10.database.Total
 import com.example.lab_week_10.database.TotalDatabase
+import com.example.lab_week_10.database.TotalObject
 import com.example.lab_week_10.viewmodels.TotalViewModel
+import java.util.Date
 
 class MainActivity : AppCompatActivity() {
 
@@ -26,26 +29,15 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         initializeValueFromDatabase()
+
         prepareViewModel()
     }
 
     override fun onPause() {
         super.onPause()
-        db.totalDao().update(Total(ID, viewModel.total.value!!))
-    }
-
-    private fun prepareViewModel() {
-        viewModel.total.observe(this) { total ->
-            updateText(total)
-        }
-
-        findViewById<Button>(R.id.button_increment).setOnClickListener {
-            viewModel.incrementTotal()
-        }
-    }
-
-    private fun updateText(total: Int) {
-        findViewById<TextView>(R.id.text_total).text = getString(R.string.text_total, total)
+        val currentValue = viewModel.total.value ?: 0
+        val currentDate = Date().toString()
+        db.totalDao().update(Total(ID, TotalObject(currentValue, currentDate)))
     }
 
     private fun prepareDatabase(): TotalDatabase {
@@ -59,9 +51,24 @@ class MainActivity : AppCompatActivity() {
     private fun initializeValueFromDatabase() {
         val totalList = db.totalDao().getTotal(ID)
         if (totalList.isEmpty()) {
-            db.totalDao().insert(Total(ID, 0))
+            db.totalDao().insert(Total(ID, TotalObject(0, Date().toString())))
         } else {
-            viewModel.setTotal(totalList.first().total)
+            val savedData = totalList.first().total
+            viewModel.setTotal(savedData.value)
+            Toast.makeText(this, "Last update: ${savedData.date}", Toast.LENGTH_LONG).show()
         }
+    }
+
+    private fun prepareViewModel() {
+        viewModel.total.observe(this) { total ->
+            updateText(total)
+        }
+        findViewById<Button>(R.id.button_increment).setOnClickListener {
+            viewModel.incrementTotal()
+        }
+    }
+
+    private fun updateText(total: Int) {
+        findViewById<TextView>(R.id.text_total).text = getString(R.string.text_total, total)
     }
 }
