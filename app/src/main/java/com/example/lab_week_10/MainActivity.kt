@@ -24,11 +24,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun prepareViewModel() {
-        updateText(viewModel.total)
+        viewModel.total.observe(this) { total ->
+            updateText(total)
+        }
 
         findViewById<Button>(R.id.button_increment).setOnClickListener {
             viewModel.incrementTotal()
-            updateText(viewModel.total)
         }
     }
 }
